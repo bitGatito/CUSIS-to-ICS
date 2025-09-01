@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "CUSIS Calendar Mate",
-  "version": "1.0",
-  "description": "Create Google Calendar events from CUSIS.",
-  "host_permissions": ["https://*.cuhk.edu.hk/*"],
+  "name": "CUSIS Calendar Exporter",
+  "version": "0.0.0.1",
+  "description": "Export your CUHK class schedule as an ICS file",
+  "host_permissions": ["https://cusis.cuhk.edu.hk/*"],
   "permissions": ["contextMenus", "webRequest", "storage"],
   "minimum_chrome_version": "138",
   "background": {
@@ -20,17 +20,14 @@
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
     },
-    "default_title": "CUSIS Calendar Exporter",
+    "default_title": "Visit View My Classes on CUSIS to export",
     "default_popup": "popup.html"
   },
   "content_scripts": [
     {
       "js": ["scripts/content.js"],
       "matches": [
-        "https://developer.chrome.com/docs/extensions/*",
-        "https://developer.chrome.com/docs/webstore/*",
-        "https://*.cuhk.edu.hk/*",
-        "https://cusis.cuhk.edu.hk/psc/CSPRD/EMPLOYEE/HRMS/c/NUI_FRAMEWORK.PT_AGSTARTPAGE_NUI.GBL?CONTEXTIDPARAMS=TEMPLATE_ID%3aPTPPNAVCOL&scname=CS_SSR_MANAGE_CLASSES_NAV&PanelCollapsible=Y&PTPPB_GROUPLET_ID=MANAGECLASSES&CRefName=MANAGECLASSES&AJAXTransfer=y"
+        "https://cusis.cuhk.edu.hk/*"
       ],
       "run_at": "document_end"
     }

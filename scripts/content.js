@@ -1,13 +1,21 @@
-// Function to manually input year
 function promptForYear() {
-    let year = prompt("Unable to determine academic year. Please enter year corresponding to the courses.");
-    year = parseInt(year);
-    if (isNaN(year)) {
-        alert("Invalid year entered. Enter a valid year");
-        return
-    }
-    else {
-        return year;
+    while (true) {
+        let input = prompt("Unable to determine academic year. Please enter the year corresponding to the courses.");
+
+        if (input === null) {
+            alert("Year entry canceled");
+            return; // User canceled - exit function
+
+        }
+
+        let year = parseInt(input);
+
+        // Validate year format and range
+        if (isNaN(year) || year < 2000 || year > 2500) {
+            alert("Invalid year entered. Please enter a valid 4-digit year");
+        } else {
+            return year; // Valid year - exit function
+        }
     }
 }
 
@@ -15,17 +23,14 @@ function promptForYear() {
 function getCurrentYear() {
     const term = document.querySelector('[id^="TERM_VAL_TBL_DESCR"]');
     if (!term) {
-        // TODO: manual input prompt for year
-        console.error("Term element not found");
-        return new Date().getFullYear();
+        return promptForYear()
     }
 
     const termText = term.textContent.trim();
     const yearMatch = termText.match(/(\d{4})/);
 
     if (!yearMatch) {
-        console.error("Year not found in term text");
-        return new Date().getFullYear();
+        promptForYear();
     }
 
     const baseYear = parseInt(yearMatch[1]);
@@ -42,14 +47,16 @@ function getCurrentYear() {
         }
     }
 
-    console.warn("Unrecognized term format:", termText);
-    return new Date().getFullYear();
+    return promptForYear();
 }
 
 // Function to generate ICS content from course data
 function generateICS(courses) {
     const year = getCurrentYear();
-    console.log("Detected Academic Year:", year);
+    if (!year) {
+        alert("Academic year is required to generate calendar.");
+        return;
+    }
     let icsContent = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -225,10 +232,9 @@ function extractCourseData() {
                 courses.push(course);
             }
         } catch (error) {
-            console.error('Error parsing course:', error);
+            alert('Error parsing course data. Please contact the developer.');
         }
     });
-    console.log("courses:", courses);
     return courses;
 }
 
@@ -257,10 +263,11 @@ function generateCourseCalendar() {
         }
 
         const icsContent = generateICS(courses);
-        downloadICS(icsContent);
+        if (icsContent) {
+            downloadICS(icsContent);
+        }
 
     } catch (error) {
-        console.error('Error generating calendar:', error);
         alert('Error generating calendar');
     }
 }

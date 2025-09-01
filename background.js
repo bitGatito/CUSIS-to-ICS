@@ -18,6 +18,6 @@ chrome.webRequest.onCompleted.addListener(
         }
     },
     {
-        urls: ["https://*.cuhk.edu.hk/*"]
+        urls: ["https://cusis.cuhk.edu.hk/*"]
     }
 );
