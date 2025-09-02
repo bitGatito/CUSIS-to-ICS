@@ -1,3 +1,4 @@
+// Function to prompt user for year input
 function promptForYear() {
     while (true) {
         let input = prompt("Unable to determine academic year. Please enter the year corresponding to the courses.");
@@ -21,12 +22,14 @@ function promptForYear() {
 
 // Function to determine the current academic year based on the term description
 function getCurrentYear() {
+    // Locate the term description element
     const term = document.querySelector('[id^="TERM_VAL_TBL_DESCR"]');
     if (!term) {
         return promptForYear()
     }
 
     const termText = term.textContent.trim();
+    // Extract year using regex
     const yearMatch = termText.match(/(\d{4})/);
 
     if (!yearMatch) {
@@ -37,7 +40,7 @@ function getCurrentYear() {
     const termMatch = termText.match(/Term\s*(\d)|Summer Session/i);
 
     if (termMatch) {
-        // Check if it's Term 1 (using captured group [1])
+        // Check if it's Term 1
         if (termMatch[1] === '1') {
             return baseYear;
         }
@@ -126,8 +129,10 @@ function extractCourseData() {
         return [];
     }
 
+    // Iterate over each course element
     courseElements.forEach(courseElem => {
         try {
+            // Extract course title
             const courseTitleElem = courseElem.querySelector('[id^="DERIVED_SSR_FL_SSR_SCRTAB_DTLS$"]');
             if (!courseTitleElem) return;
             const courseTitle = courseTitleElem.textContent.trim();
@@ -137,9 +142,9 @@ function extractCourseData() {
                 MeetingItems: []
             };
 
-            // Find component tables
             const componentTables = courseElem.querySelectorAll('[id^="win0divSTDNT_ENRL_SSVW"]');
 
+            // Iterate over each component table
             componentTables.forEach(table => {
                 const rows = table.querySelectorAll('[id^="STDNT_ENRL_SSVW"]');
                 componentText = [];
@@ -147,6 +152,8 @@ function extractCourseData() {
                 unspecifiedDates = [];
                 times = [];
                 locations = [];
+
+                // Iterate over each row in the table
                 rows.forEach(row => {
                     const cells = row.querySelectorAll('.ps_grid-cell');
                     if (cells.length < 4) {
@@ -154,16 +161,14 @@ function extractCourseData() {
                     };
 
 
-
                     const dateElements = cells[1].querySelectorAll('[id^="DERIVED_SSR_FL_SSR_ST_END_DT"]');
-
 
                     dateElements.forEach(elem => {
                         const dateText = elem.innerText?.trim();
                         const elementDates = [];
                         const elementUnspecified = [];
 
-                        // Extract component type (in date loop to be uniform with dates)
+                        // Extract component type (in date loop to be uniform with dates array)
                         const componentLink = cells[0].querySelector('.ps-link');
                         if (!componentLink) return;
                         componentText.push(componentLink.textContent.trim());
@@ -232,7 +237,7 @@ function extractCourseData() {
                 courses.push(course);
             }
         } catch (error) {
-            alert('Error parsing course data. Please contact the developer.');
+            alert('Error parsing course data.');
         }
     });
     return courses;
