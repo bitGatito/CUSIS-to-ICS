@@ -1,3 +1,4 @@
+![CUSIS Calendar Exporter](icons/icon128.png)
 # CUSIS Calendar Exporter
 
 ## Overview
