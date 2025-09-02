@@ -283,7 +283,7 @@ function addGenerateButton() {
 
     const button = document.createElement('button');
     button.id = 'generateCalendarBtn';
-    button.textContent = 'Export as ICS File';
+    button.textContent = 'Export as a Calendar (.ics) File';
     button.type = 'button'; // Prevent form submission
     button.style.padding = '10px 15px';
     button.style.backgroundColor = '#4CAF50';
