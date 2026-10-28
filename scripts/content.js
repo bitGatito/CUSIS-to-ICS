@@ -519,6 +519,7 @@ function getBookingCalendarLinks(row) {
     const bookingRef = cells[0]?.textContent.trim() || 'Booking';
     const facilityCode = cells[1]?.textContent.trim() || '';
     const facility = cells[2]?.textContent.trim() || 'Facility booking';
+    const status = cells[7]?.textContent.trim() || '';
     const [day, month, year] = (cells[3]?.textContent.trim() || '').split('/').map(Number);
     const [startTime, endTime] = (cells[4]?.textContent.trim() || '').split('-');
     const timePattern = /^(\d{1,2}):(\d{2})$/;
@@ -537,7 +538,7 @@ function getBookingCalendarLinks(row) {
     const googleDate = (match) => `${datePart}T${match[1].padStart(2, '0')}${match[2]}00`;
     const isoDate = (match) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${match[1].padStart(2, '0')}:${match[2]}:00+08:00`;
     const title = `${facility}`;
-    const details = `Booking reference: ${bookingRef}${facilityCode ? `\nFacility code: ${facilityCode}` : ''}`;
+    const details = `Booking reference: ${bookingRef}\nFacility code: ${facilityCode}\nStatus: ${status}`;
     const location = facility;
 
     const googleParams = new URLSearchParams({
