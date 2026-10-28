@@ -295,6 +295,10 @@ function addGenerateButton() {
     button.style.color = 'white';
     button.style.border = 'none';
     button.style.cursor = 'pointer';
+    button.style.textAlign = 'center';
+    button.style.display = 'inline-flex';
+    button.style.alignItems = 'center';
+    button.style.justifyContent = 'center';
 
     button.addEventListener('click', function (event) {
         // prevent default action
@@ -450,6 +454,10 @@ function addExamExportButton() {
     button.style.color = 'white';
     button.style.border = 'none';
     button.style.cursor = 'pointer';
+    button.style.textAlign = 'center';
+    button.style.display = 'inline-flex';
+    button.style.alignItems = 'center';
+    button.style.justifyContent = 'center';
 
     button.addEventListener('click', function(event) {
         event.preventDefault();
@@ -472,6 +480,336 @@ function addExamExportButton() {
     }
 }
 
+function escapeICSText(value) {
+    return String(value || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,')
+        .replace(/\r?\n/g, '\\n');
+}
+
+function isFutureBookingRow(row) {
+    const cells = row.querySelectorAll('td');
+    const dateMatch = cells[3]?.textContent.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    const timeMatch = cells[4]?.textContent.trim().match(/^(\d{1,2}):(\d{2})-/);
+    if (!dateMatch || !timeMatch) {
+        return false;
+    }
+
+    const [, dayText, monthText, yearText] = dateMatch;
+    const [, hourText, minuteText] = timeMatch;
+    const day = Number(dayText);
+    const month = Number(monthText);
+    const year = Number(yearText);
+    const hours = Number(hourText);
+    const minutes = Number(minuteText);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day ||
+        hours > 23 || minutes > 59) {
+        return false;
+    }
+
+    const startTime = Date.UTC(year, month - 1, day, hours - 8, minutes);
+    return startTime > Date.now();
+}
+
+function getBookingCalendarLinks(row) {
+    const cells = row.querySelectorAll('td');
+    const bookingRef = cells[0]?.textContent.trim() || 'Booking';
+    const facilityCode = cells[1]?.textContent.trim() || '';
+    const facility = cells[2]?.textContent.trim() || 'Facility booking';
+    const status = cells[7]?.textContent.trim() || '';
+    const [day, month, year] = (cells[3]?.textContent.trim() || '').split('/').map(Number);
+    const [startTime, endTime] = (cells[4]?.textContent.trim() || '').split('-');
+    const timePattern = /^(\d{1,2}):(\d{2})$/;
+    const startMatch = startTime?.match(timePattern);
+    const endMatch = endTime?.match(timePattern);
+    const parsedDate = new Date(year, month - 1, day);
+
+    if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year) ||
+        parsedDate.getFullYear() !== year || parsedDate.getMonth() !== month - 1 || parsedDate.getDate() !== day ||
+        !startMatch || !endMatch || Number(startMatch[1]) > 23 || Number(endMatch[1]) > 23 ||
+        Number(startMatch[2]) > 59 || Number(endMatch[2]) > 59) {
+        return null;
+    }
+
+    const datePart = `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`;
+    const googleDate = (match) => `${datePart}T${match[1].padStart(2, '0')}${match[2]}00`;
+    const isoDate = (match) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${match[1].padStart(2, '0')}:${match[2]}:00+08:00`;
+    const title = `${facility}`;
+    const details = `Booking reference: ${bookingRef}\nFacility code: ${facilityCode}\nStatus: ${status}`;
+    const location = facility;
+
+    const googleParams = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: title,
+        dates: `${googleDate(startMatch)}/${googleDate(endMatch)}`,
+        ctz: 'Asia/Hong_Kong',
+        details,
+        location
+    });
+    const outlookParams = new URLSearchParams({
+        subject: title,
+        startdt: isoDate(startMatch),
+        enddt: isoDate(endMatch),
+        body: details,
+        location
+    });
+
+    return {
+        google: `https://calendar.google.com/calendar/render?${googleParams}`,
+        outlook: `https://outlook.live.com/calendar/0/deeplink/compose?${outlookParams}`
+    };
+}
+
+function addBookingHistoryExport() {
+    if (!/\/peu_booking\/Client\/ClientBooking\/FacilityBookingHistory\/?$/i.test(location.pathname)) {
+        return;
+    }
+
+    const table = document.querySelector('#data_grid');
+    if (!table) {
+        return;
+    }
+
+    const headerRow = table.querySelector('thead tr');
+    if (!headerRow || !table.parentElement) {
+        return;
+    }
+
+    if (table.dataset.calendarSelectionReady !== 'true') {
+        const selectionHeader = document.createElement('th');
+        selectionHeader.scope = 'col';
+        const selectAllLabel = document.createElement('label');
+        selectAllLabel.style.display = 'inline-flex';
+        selectAllLabel.style.alignItems = 'center';
+        selectAllLabel.style.gap = '6px';
+        const selectAllCheckbox = document.createElement('input');
+        selectAllCheckbox.type = 'checkbox';
+        selectAllCheckbox.className = 'booking-calendar-select-all';
+        selectAllCheckbox.setAttribute('aria-label', 'Select all bookings');
+        selectAllCheckbox.style.accentColor = '#4CAF50';
+        const selectAllText = document.createElement('span');
+        selectAllLabel.append(selectAllCheckbox);
+        selectionHeader.appendChild(selectAllLabel);
+        headerRow.prepend(selectionHeader);
+
+        const button = document.createElement('button');
+        button.id = 'exportSelectedBookingsBtn';
+        button.type = 'button';
+        button.textContent = 'Export as a Calendar (.ics) File';
+        button.disabled = true;
+        button.style.padding = '10px 15px';
+        button.style.backgroundColor = '#4CAF50';
+        button.style.color = 'white';
+        button.style.border = 'none';
+        button.style.cursor = 'pointer';
+        button.style.textAlign = 'center';
+        button.style.display = 'inline-flex';
+        button.style.alignItems = 'center';
+        button.style.justifyContent = 'center';
+        button.style.marginBottom = '12px';
+
+        table.parentElement.insertBefore(button, table);
+        table.addEventListener('change', (event) => {
+            if (event.target.matches('.booking-calendar-select-all')) {
+                table.querySelectorAll('.booking-calendar-selection').forEach((checkbox) => {
+                    checkbox.checked = event.target.checked;
+                });
+            }
+
+            const checkboxes = [...table.querySelectorAll('.booking-calendar-selection')];
+            const selectedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
+            selectAllCheckbox.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+            selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+            button.disabled = selectedCount === 0;
+        });
+        button.addEventListener('click', exportSelectedBookings);
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.booking-calendar-add-wrapper')) {
+                document.querySelectorAll('.booking-calendar-menu').forEach((menu) => {
+                    menu.hidden = true;
+                    menu.previousElementSibling.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('.booking-calendar-menu').forEach((menu) => {
+                    menu.hidden = true;
+                    menu.previousElementSibling.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+        table.dataset.calendarSelectionReady = 'true';
+    }
+
+    table.querySelectorAll('tbody tr').forEach((row) => {
+        if (row.querySelector('.booking-calendar-selection')) {
+            return;
+        }
+        const checkboxCell = document.createElement('td');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.setAttribute('aria-label', 'Select this booking for calendar export');
+        checkbox.className = 'booking-calendar-selection';
+        checkbox.style.accentColor = '#4CAF50';
+        checkbox.checked = isFutureBookingRow(row);
+        checkboxCell.appendChild(checkbox);
+
+        const calendarLinks = getBookingCalendarLinks(row);
+        if (calendarLinks) {
+            const addWrapper = document.createElement('span');
+            addWrapper.className = 'booking-calendar-add-wrapper';
+            addWrapper.style.position = 'relative';
+            addWrapper.style.display = 'inline-flex';
+            addWrapper.style.marginLeft = '5px';
+
+            const addButton = document.createElement('button');
+            addButton.type = 'button';
+            addButton.setAttribute('aria-label', 'Add this booking to a calendar');
+            addButton.setAttribute('aria-haspopup', 'menu');
+            addButton.setAttribute('aria-expanded', 'false');
+            addButton.title = 'Add to calendar';
+            addButton.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;padding:3px;border:0;background:transparent;color:#333;cursor:pointer;';
+
+            const calendarIcon = document.createElement('span');
+            calendarIcon.setAttribute('aria-hidden', 'true');
+            calendarIcon.style.cssText = 'position:relative;display:inline-block;box-sizing:border-box;width:15px;height:14px;border:1px solid currentColor;border-radius:2px;';
+            const calendarHeader = document.createElement('span');
+            calendarHeader.style.cssText = 'position:absolute;top:3px;left:0;right:0;border-top:1px solid currentColor;';
+            const calendarPlus = document.createElement('span');
+            calendarPlus.textContent = '+';
+            calendarPlus.style.cssText = 'position:absolute;right:-6px;bottom:-5px;padding:0 1px;background:white;font-size:12px;font-weight:bold;line-height:12px;';
+            calendarIcon.append(calendarHeader, calendarPlus);
+            addButton.appendChild(calendarIcon);
+
+            const menu = document.createElement('div');
+            menu.setAttribute('role', 'menu');
+            menu.hidden = true;
+            menu.style.cssText = 'position:absolute;top:100%;left:0;z-index:10000;min-width:170px;padding:4px 0;background:white;border:1px solid #ccc;box-shadow:0 2px 6px rgba(0,0,0,.2);';
+
+            [
+                ['Add to Google Calendar', calendarLinks.google],
+                ['Add to Outlook Calendar', calendarLinks.outlook]
+            ].forEach(([label, url]) => {
+                const link = document.createElement('a');
+                link.href = url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = label;
+                link.setAttribute('role', 'menuitem');
+                link.style.cssText = 'display:block;padding:7px 10px;color:#222;text-decoration:none;white-space:nowrap;';
+                link.addEventListener('click', () => {
+                    menu.hidden = true;
+                    addButton.setAttribute('aria-expanded', 'false');
+                });
+                menu.appendChild(link);
+            });
+
+            addButton.addEventListener('click', (event) => {
+                event.stopPropagation();
+                document.querySelectorAll('.booking-calendar-menu').forEach((openMenu) => {
+                    if (openMenu !== menu) {
+                        openMenu.hidden = true;
+                        openMenu.previousElementSibling.setAttribute('aria-expanded', 'false');
+                    }
+                });
+                menu.hidden = !menu.hidden;
+                addButton.setAttribute('aria-expanded', String(!menu.hidden));
+            });
+            menu.className = 'booking-calendar-menu';
+            addWrapper.append(addButton, menu);
+            checkboxCell.appendChild(addWrapper);
+        }
+        row.prepend(checkboxCell);
+    });
+
+    const selectionCheckboxes = [...table.querySelectorAll('.booking-calendar-selection')];
+    const selectedCount = selectionCheckboxes.filter((checkbox) => checkbox.checked).length;
+    const selectAllCheckbox = table.querySelector('.booking-calendar-select-all');
+    if (selectAllCheckbox) {
+        selectAllCheckbox.checked = selectionCheckboxes.length > 0 && selectedCount === selectionCheckboxes.length;
+        selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < selectionCheckboxes.length;
+    }
+
+    const exportButton = document.getElementById('exportSelectedBookingsBtn');
+    if (exportButton) {
+        exportButton.disabled = selectedCount === 0;
+    }
+}
+
+function exportSelectedBookings() {
+    const rows = [...document.querySelectorAll('#data_grid tbody tr')]
+        .filter((row) => row.querySelector('.booking-calendar-selection:checked'));
+
+    if (rows.length === 0) {
+        alert('Select at least one booking to export.');
+        return;
+    }
+
+    const formatDateTime = (date, time) => {
+        const [day, month, year] = date.split('/').map(Number);
+        const [hours, minutes] = time.split(':').map(Number);
+        const parsedDate = new Date(year, month - 1, day);
+        if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year) ||
+            !Number.isInteger(hours) || !Number.isInteger(minutes) ||
+            parsedDate.getFullYear() !== year || parsedDate.getMonth() !== month - 1 || parsedDate.getDate() !== day ||
+            hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+            return null;
+        }
+        return `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}T${String(hours).padStart(2, '0')}${String(minutes).padStart(2, '0')}00`;
+    };
+
+    const events = rows.map((row, index) => {
+        const cells = row.querySelectorAll('td');
+        const bookingRef = cells[1]?.textContent.trim() || `booking-${index}`;
+        const facility = cells[3]?.textContent.trim() || 'Facility booking';
+        const date = cells[4]?.textContent.trim() || '';
+        const [startTime, endTime] = (cells[5]?.textContent.trim() || '').split('-');
+        const start = formatDateTime(date, startTime || '');
+        const end = formatDateTime(date, endTime || '');
+
+        if (!start || !end) {
+            return null;
+        }
+
+        return [
+            'BEGIN:VEVENT',
+            `UID:booking-${escapeICSText(bookingRef)}@cuhk-calendar`,
+            `SUMMARY:${escapeICSText(facility)}`,
+            `DESCRIPTION:Booking reference: ${escapeICSText(bookingRef)}\\nFacility code: ${escapeICSText(cells[2]?.textContent.trim())}\\nStatus: ${escapeICSText(cells[8]?.textContent.trim())}`,
+            `DTSTART;TZID=Asia/Hong_Kong:${start}`,
+            `DTEND;TZID=Asia/Hong_Kong:${end}`,
+            `LOCATION:${escapeICSText(facility)}`,
+            'END:VEVENT'
+        ].join('\r\n');
+    });
+
+    if (events.some((event) => event === null)) {
+        alert('One or more selected bookings have an unrecognized date or time and were not exported.');
+    }
+
+    const validEvents = events.filter(Boolean);
+    if (validEvents.length === 0) {
+        alert('No selected bookings had a valid date and time.');
+        return;
+    }
+
+    const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Generated by CUSIS Booking Calendar Exporter//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        ...validEvents,
+        'END:VCALENDAR'
+    ].join('\r\n');
+
+    downloadICS(icsContent, 'bookings.ics');
+}
+
 // Monitor DOM for changes and re-inject when needed
 const observer = new MutationObserver(() => {
     // Check which page we're on and add appropriate button
@@ -483,12 +821,16 @@ const observer = new MutationObserver(() => {
         document.querySelector('[id^="CU_EXAMTTBL_WRK"]')) {
         addExamExportButton();
     }
+
+    addBookingHistoryExport();
 });
 
 observer.observe(document.body, {
     childList: true,
     subtree: true
 });
+
+addBookingHistoryExport();
 
 // Let the content load before adding the button
 chrome.runtime.onMessage.addListener((message) => {

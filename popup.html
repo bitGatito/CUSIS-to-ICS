@@ -4,13 +4,17 @@
 <head>
     <title>CUSIS Calendar Mate</title>
     <style>
+        html {
+            width: 400px;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 12px 8px;
+            box-sizing: border-box;
+            padding: 16px;
             line-height: 1.4;
             color: #333;
-            width: 300px;
-            max-width: 100vw;
+            width: 400px;
         }
 
         h1 {
@@ -23,18 +27,27 @@
             margin: 12px 0;
         }
 
-        p:last-child {
+        .attribution {
             border-top: 1px solid #9b9b9b;
             padding-top: 10px;
             margin-top: 12px;
+            font-size: 0.85em;
+            color: #666;
+            text-align: right;
+        }
+
+        .attribution a {
+            color: #555;
         }
     </style>
 </head>
 
 <body>
     <h1>CUSIS Calendar Exporter</h1>
-    <p>Please visit Manage Classes > View My Classes on CUSIS to access the export function.</p>
-    <p>Created By: <a href="https://github.com/bitGatito" target="_blank">BitGatito</a></p>
+    <p>Export your class schedule or facility booking history from either of these CUSIS pages:</p>
+    <p><a href="https://cusis.cuhk.edu.hk/" target="_blank" rel="noopener noreferrer">CUSIS</a></p>
+    <p><a href="https://booking.peu.cuhk.edu.hk/peu_booking/Client/ClientBooking/FacilityBookingHistory" target="_blank" rel="noopener noreferrer">PEU Facility Booking History</a></p>
+    <p class="attribution">Created By: <a href="https://github.com/bitGatito" target="_blank" rel="noopener noreferrer">BitGatito</a></p>
     <script src="popup.js"></script>
 </body>
 
