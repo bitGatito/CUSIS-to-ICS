@@ -26,7 +26,8 @@
     {
       "js": ["scripts/content.js"],
       "matches": [
-        "https://cusis.cuhk.edu.hk/*"
+        "https://cusis.cuhk.edu.hk/*",
+        "https://booking.peu.cuhk.edu.hk/peu_booking/Client/ClientBooking/FacilityBookingHistory*"
       ],
       "run_at": "document_end"
     }
