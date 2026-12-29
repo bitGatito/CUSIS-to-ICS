@@ -3,10 +3,19 @@
   "name": "CUSIS Calendar Exporter",
   "version": "0.1.0",
   "description": "Export your CUHK class schedule as an ICS file",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cusis-calendar-exporter@bitgatito.github.io",
+      "strict_min_version": "115.0"
+    }
+  },
   "permissions": ["webRequest"],
-  "minimum_chrome_version": "138",
+  "host_permissions": [
+    "https://cusis.cuhk.edu.hk/*",
+    "https://booking.peu.cuhk.edu.hk/*"
+  ],
   "background": {
-    "service_worker": "background.js"
+    "scripts": ["background.js"]
   },
   "icons": {
     "16": "icons/icon16.png",
