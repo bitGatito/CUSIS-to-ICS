@@ -833,7 +833,8 @@ observer.observe(document.body, {
 addBookingHistoryExport();
 
 // Let the content load before adding the button
-chrome.runtime.onMessage.addListener((message) => {
+const extensionApi = globalThis.browser ?? globalThis.chrome;
+extensionApi.runtime.onMessage.addListener((message) => {
     if (message.type === "SSR_REQUEST_DETECTED") {
         addGenerateButton();
     } else if (message.type === "EXAM_REQUEST_DETECTED") {
